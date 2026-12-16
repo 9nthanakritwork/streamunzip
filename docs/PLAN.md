@@ -1,0 +1,32 @@
+# แผนพัฒนา streamunzip
+
+## เป้าหมาย
+เครื่องมือแตก `.zip` ขนาดใหญ่บนดิสก์จำกัด ที่ (1) ไม่โหลดทั้ง archive เข้าหน่วยความจำ,
+(2) ไม่ทำให้ดิสก์เต็มค้าง, (3) คืนพื้นที่ archive ระหว่างทางได้อย่างปลอดภัย,
+(4) หยุด/resume ได้โดยไม่ทำไฟล์เสีย
+
+## เฟส 0 — v0.1.0 (repo นี้)
+- [x] `zipindex`: snapshot index จาก central directory + local header, ตรวจ layout, zip-slip, ชื่อชนกัน
+- [x] `diskguard`: reserve + lag compensation + fsync boundary
+- [x] `core`: โหมด `reverse` (truncate ทีละ entry หลัง fsync+CRC), `keep`, `--delete-source`
+- [x] state: index snapshot + append-only done log (fsync ก่อน truncate ทุกครั้ง)
+- [x] resume ได้ทั้งสองโหมด; ปฏิเสธถ้า state/ไฟล์ปลายทางขัดแย้ง
+- [x] `inspect` + `extract --dry-run` + progress + exit codes
+- [x] เทสต์ 18 รายการ (unittest, stdlib ล้วน)
+
+## เฟส 1 — ความทนทาน
+- [ ] ทดสอบ Zip64 จริง (> 4 GiB ต่อไฟล์/offset) และ archive ที่มี comment ท้ายไฟล์
+- [ ] restore mtime + permission bits
+- [ ] `--include` / `--exclude` และ `--only <dir>`
+- [ ] `--json` summary
+- [ ] Windows path/long-path tests + CI matrix (ubuntu/macos/windows, py3.9–3.13)
+
+## เฟส 2 — สมรรถนะ
+- [ ] Rust core crate (`streamunzip-core`) สำหรับ decode/verify loop, เรียกจาก CLI หรือใช้เป็น standalone binary
+- [ ] parallel decompress หลาย entry (โดยเฉพาะ archive ที่มีไฟล์เล็กจำนวนมาก)
+- [ ] รองรับ bzip2 / lzma / zstd (เริ่มที่ `keep`)
+
+## เฟส 3 — ส่วนเสริม
+- [ ] `streamunzip verify` (ตรวจ CRC ทั้ง archive โดยไม่เขียนไฟล์)
+- [ ] `streamunzip repack` (ลดขนาด archive โดยไม่ต้องแตก — เก็บเฉพาะ entry ที่เลือก)
+- [ ] TUI / progress หลายไฟล์พร้อมกัน

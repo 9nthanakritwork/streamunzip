@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "streamunzip"
+version = "0.2.0"
+description = "Stream-extract huge .zip archives on a nearly full disk: chunked I/O, a hard disk-space guard, reverse-order reclaim of archive space as entries are verified, and a local 2026-style web UI."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Thanakrit", email = "9nthanakritwork@users.noreply.github.com" }]
+keywords = ["zip", "unzip", "disk-space", "streaming", "low-disk", "archive", "cli"]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: System :: Archiving",
+]
+
+[project.scripts]
+streamunzip = "streamunzip.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+streamunzip = ["py.typed", "web/*"]

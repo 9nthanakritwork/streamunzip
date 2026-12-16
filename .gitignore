@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.DS_Store
+*.streamunzip-state.json
+*.streamunzip-state.json.tmp
+*.streamunzip-done.log
+*.part
+shots/
+node_modules/
+*.spec
