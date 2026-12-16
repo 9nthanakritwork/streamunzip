@@ -245,6 +245,24 @@ main{max-width:1200px;margin:0 auto;padding:20px 26px 120px}
 .run-title{font-size:13px;color:var(--txt);max-width:46ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .run-tags{display:inline-flex;gap:6px;flex-wrap:wrap}
 .run-tags .pill{font-size:11px;padding:4px 10px}
+
+/* ---------- phase headline ("กำลังแตกไฟล์เกม") ---------- */
+.phase{display:flex;align-items:center;gap:6px 13px;flex-wrap:wrap;margin:0 0 16px}
+.phase-dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--faint)}
+.phase-text{font-size:clamp(20px,2.3vw,29px);font-weight:690;letter-spacing:-.035em;line-height:1.15;color:var(--txt)}
+.phase-sub{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+#view-run.running .phase-dot{background:var(--lime);animation:phasePulse 1.7s ease-out infinite}
+@keyframes phasePulse{0%{box-shadow:0 0 0 0 rgba(200,255,77,.55)}100%{box-shadow:0 0 0 12px rgba(200,255,77,0)}}
+#view-run.running .phase[data-phase="extract"] .phase-text::after{content:"";display:inline-block;width:1.1em;text-align:left;animation:phaseDots 1.4s steps(4,end) infinite}
+@keyframes phaseDots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.phase[data-phase="finish"] .phase-dot{background:var(--cyan);animation:phasePulseCyan 1.4s ease-out infinite}
+@keyframes phasePulseCyan{0%{box-shadow:0 0 0 0 rgba(76,216,255,.5)}100%{box-shadow:0 0 0 12px rgba(76,216,255,0)}}
+#view-run.done .phase-dot{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+#view-run.done .phase-text{color:#c4f8e0}
+#view-run.failed .phase-dot{background:var(--red);box-shadow:0 0 10px var(--red)}
+#view-run.failed .phase-text{color:#ffb0b8}
+#view-run.cancelled .phase-dot{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+#view-run.cancelled .phase-text{color:#ffd49a}
 .run-main{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:center}
 .pct{font-size:clamp(58px,8.4vw,104px);font-weight:640;letter-spacing:-.07em;line-height:.86;font-variant-numeric:tabular-nums;
   background:linear-gradient(180deg,#fff 26%,rgba(255,255,255,.52));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}

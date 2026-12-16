@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "streamunzip"
-version = "0.2.0"
+version = "0.3.0"
 description = "Stream-extract huge .zip archives on a nearly full disk: chunked I/O, a hard disk-space guard, reverse-order reclaim of archive space as entries are verified, and a local 2026-style web UI."
 readme = "README.md"
 requires-python = ">=3.9"

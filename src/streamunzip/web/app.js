@@ -9,6 +9,7 @@
   const PREF_KEY = 'streamunzip.ui.v1';
   const RESERVE_DEFAULT = 512 * 1024 * 1024;
   const TERMINAL = ['done', 'failed', 'cancelled'];
+  const BASE_TITLE = document.title;
 
   const IC = {
     check: '<path d="M5 12.5l4.3 4.3L19 7"/>',
@@ -108,6 +109,7 @@
     viewSetup: $('#view-setup'), viewRun: $('#view-run'), dock: $('#dock'),
     runStatus: $('#run-status'), runArchive: $('#run-archive'), runTags: $('#run-tags'),
     runElapsed: $('#run-elapsed'), runPct: $('#run-pct'), runFill: $('#run-fill'),
+    runPhase: $('#run-phase'), runPhaseText: $('#run-phase-text'), runPhaseSub: $('#run-phase-sub'),
     runBytes: $('#run-bytes'), runSpeed: $('#run-speed'), runEta: $('#run-eta'),
     runCurrent: $('#run-current'), runError: $('#run-error'), runLog: $('#run-log'), logCount: $('#log-count'),
     stFree: $('#st-free'), stFreeSub: $('#st-free-sub'), stFreeBar: $('#st-free-bar'), stFreeTick: $('#st-free-tick'),
@@ -389,7 +391,7 @@
       }
     }
     setDock(`<div class="summary"><div class="l1">${esc(l1)}</div>${l2 ? `<div class="l2">${esc(l2)}</div>` : ''}</div>
-      <div class="acts"><button class="btn btn-primary btn-lg" type="button" data-act="start" ${can ? '' : 'disabled'}>${S.inspectLoading ? '<span class="spinner"></span>กำลังตรวจสอบ' : ic('arrow') + 'เริ่มแตกไฟล์'}</button></div>`);
+      <div class="acts"><button class="btn btn-primary btn-lg" type="button" data-act="start" ${can ? '' : 'disabled'}>${S.inspectLoading ? '<span class="spinner"></span>กำลังตรวจสอบ' : ic('arrow') + 'เริ่มแตกไฟล์เกม'}</button></div>`);
   }
 
   function renderDockRun() {
@@ -397,12 +399,12 @@
     const acts = [];
     let l1 = '', l2 = '';
     if (j.status === 'running') {
-      l1 = S.cancelRequested ? 'กำลังหยุด… (รอ chunk ปัจจุบันเขียนเสร็จ)' : 'กำลังแตกไฟล์ — หยุดได้ตลอด ไฟล์ที่ตรวจแล้วจะไม่หาย';
+      l1 = S.cancelRequested ? 'กำลังหยุด… (รอ chunk ปัจจุบันเขียนเสร็จ)' : 'กำลังแตกไฟล์เกม — หยุดได้ตลอด ไฟล์ที่ตรวจแล้วจะไม่หาย';
       l2 = (j.mode === 'keep' ? 'โหมด Keep ไม่แตะ archive จนจบงาน' : 'archive จะถูกตัดทิ้งทีละไฟล์หลังตรวจ CRC ผ่าน') + ' · กดหยุดแล้วกลับมากด “ทำงานต่อ” ได้';
       acts.push(`<button class="btn btn-danger btn-lg" type="button" data-act="cancel" ${S.cancelRequested ? 'disabled' : ''}>${ic('stop')}${S.cancelRequested ? 'กำลังหยุด…' : 'หยุดงาน'}</button>`);
     } else if (j.status === 'done') {
       const s = j.summary || {};
-      l1 = `เสร็จสิ้น · เขียน ${s.files_extracted ?? 0} ไฟล์${s.files_skipped ? ` · ข้ามไฟล์ที่ทำไว้แล้ว ${s.files_skipped}` : ''}`;
+      l1 = `แตกไฟล์เกมเสร็จแล้ว · เขียน ${s.files_extracted ?? 0} ไฟล์${s.files_skipped ? ` · ข้ามไฟล์ที่ทำไว้แล้ว ${s.files_skipped}` : ''}`;
       l2 = `ใช้เวลา ${fmtDur(s.elapsed ?? 0)} · คืนพื้นที่ ${fmtB(j.reclaimed || 0)}${s.archive_removed ? ' · ลบ archive แล้ว' : ''} · ต่ำสุดที่ว่าง ${fmtB(j.minFree)}`;
       acts.push(`<button class="btn btn-ghost btn-lg" type="button" data-act="reveal">${ic('folder')}เปิดโฟลเดอร์</button>`);
       acts.push(`<button class="btn btn-primary btn-lg" type="button" data-act="again">${ic('spark')}เริ่มงานใหม่</button>`);
@@ -440,7 +442,7 @@
   function newJob(id) {
     return {
       id, status: 'running', mode: '', archive: '', dest: '', resumed: false, entries: 0,
-      filesTotal: 0, filesDone: 0, written: 0, total: 0, current: '', free: null, freeStart: null,
+      filesTotal: 0, filesDone: 0, written: 0, total: 0, current: '', currentSize: 0, free: null, freeStart: null,
       minFree: null, reclaimed: 0, archiveOnDisk: null, neededExtra: 0, reserve: RESERVE_DEFAULT,
       filesSkipped: 0, startedAt: Date.now(), finishedAt: null, summary: null, error: null, samples: [], elapsed: 0
     };
@@ -495,6 +497,7 @@
         break;
       case 'file_start':
         j.current = ev.name || '';
+        j.currentSize = ev.size || 0;
         if (ev.free !== null && ev.free !== undefined) { j.free = ev.free; j.minFree = minN(j.minFree, ev.free); }
         pushLog('file', ev.name + (ev.size ? `  (${fmtB(ev.size)})` : ''));
         break;
@@ -510,6 +513,7 @@
         if (ev.index !== undefined) j.filesDone = ev.index;
         if (ev.done !== undefined) j.written = ev.done;
         j.current = '';
+        j.currentSize = 0;
         if (ev.free !== null && ev.free !== undefined) { j.free = ev.free; j.minFree = minN(j.minFree, ev.free); }
         if (ev.reclaimed !== undefined) j.reclaimed = ev.reclaimed;
         if (ev.archive_on_disk !== undefined) j.archiveOnDisk = ev.archive_on_disk;
@@ -555,7 +559,7 @@
     const v = el.viewRun;
     for (const c of ['running', 'done', 'failed', 'cancelled']) v.classList.toggle(c, j.status === c);
 
-    const stMap = { running: ['กำลังทำงาน'], done: ['เสร็จสิ้น'], failed: ['ข้อผิดพลาด'], cancelled: ['หยุดไว้'] };
+    const stMap = { running: ['กำลังแตกไฟล์เกม'], done: ['เสร็จสิ้น'], failed: ['ข้อผิดพลาด'], cancelled: ['หยุดไว้'] };
     const stTxt = (stMap[j.status] || stMap.running)[0];
     el.runStatus.className = 'status-chip';
     el.runStatus.innerHTML = `<i class="pulse"></i><span>${stTxt}</span>`;
@@ -568,11 +572,42 @@
     if (j.filesSkipped) tags.push(`<span class="pill">ข้ามแล้ว ${j.filesSkipped} ไฟล์</span>`);
     el.runTags.innerHTML = tags.join('');
 
+    /* phase headline: what the program is doing right now, in plain words */
+    let phase = 'prepare', ptext = 'กำลังเตรียมแตกไฟล์เกม', psub = 'กำลังอ่านรายการไฟล์ใน archive…';
+    if (j.status === 'running') {
+      if (j.total > 0 && (j.written || 0) >= j.total) {
+        phase = 'finish'; ptext = 'กำลังตรวจสอบและปิดงาน';
+        psub = 'ตรวจ CRC ไฟล์สุดท้ายแล้วปิดไฟล์ให้เรียบร้อย…';
+      } else if (j.filesTotal > 0) {
+        phase = 'extract'; ptext = 'กำลังแตกไฟล์เกม';
+        const n = Math.min(j.filesTotal, Math.max(1, (j.filesDone || 0) + 1));
+        psub = `กำลังเขียนไฟล์เกมที่ ${n} จาก ${j.filesTotal} ลงดิสก์`;
+      } else {
+        phase = 'extract'; ptext = 'กำลังแตกไฟล์เกม'; psub = 'กำลังเปิดไฟล์เกมชิ้นแรก…';
+      }
+    } else if (j.status === 'done') {
+      const sm = j.summary || {};
+      phase = 'done'; ptext = 'แตกไฟล์เกมเสร็จแล้ว';
+      psub = `ครบ ${sm.files_extracted ?? 0} ไฟล์${sm.files_skipped ? ` · ข้ามไฟล์ที่ทำไว้แล้ว ${sm.files_skipped}` : ''} · เปิดโฟลเดอร์แล้วกดรันเกม .exe ได้เลย`;
+    } else if (j.status === 'cancelled') {
+      phase = 'cancelled'; ptext = 'หยุดไว้กลางทาง';
+      psub = `ทำไว้แล้ว ${j.filesDone || 0} ไฟล์ · ไฟล์ที่เขียนเสร็จไม่หาย กด “ทำงานต่อ” ได้เลย`;
+    } else {
+      phase = 'failed'; ptext = 'หยุดก่อนแตกครบ';
+      psub = 'ไฟล์ที่ทำไว้ยังอยู่ · แก้ปัญหาแล้วกด “ลองอีกครั้ง” ได้เลย';
+    }
+    el.runPhase.dataset.phase = phase;
+    el.runPhaseText.textContent = ptext;
+    el.runPhaseSub.textContent = psub;
+
     const pct = j.status === 'done' ? 1 : (j.total > 0 ? Math.min(1, (j.written || 0) / j.total) : 0);
     const pn = pct * 100;
     const ptxt = j.status === 'done' || pn >= 99.95 ? '100' : pn >= 10 ? String(Math.floor(pn)) : pn.toFixed(1);
     el.runPct.innerHTML = `${ptxt}<span class="unit">%</span>`;
     el.runFill.style.width = (pct * 100).toFixed(2) + '%';
+    document.title = j.status === 'running'
+      ? `${ptxt}% · ${ptext} — streamunzip`
+      : `${ptext} — streamunzip`;
 
     const s = j.summary;
     if (j.status === 'running' || j.status === 'cancelled') {
@@ -581,7 +616,7 @@
       el.runSpeed.textContent = (j.status === 'running' && sp > 0) ? `${fmtB(sp)}/s` : '';
       el.runEta.textContent = (j.status === 'running' && sp > 0 && j.total > j.written) ? `เหลืออีก ~${fmtDur((j.total - j.written) / sp)}` : '';
       el.runCurrent.textContent = j.status === 'running'
-        ? (j.current ? '▸ ' + j.current : (j.total ? 'กำลังเตรียมไฟล์ถัดไป…' : 'กำลังอ่าน archive…'))
+        ? (j.current ? '▸ ' + j.current + (j.currentSize ? '  ·  ' + fmtB(j.currentSize) : '') : (j.total ? 'กำลังเตรียมไฟล์เกมถัดไป…' : 'กำลังอ่านรายการไฟล์เกม…'))
         : (j.dest || '');
     } else if (j.status === 'done' && s) {
       el.runBytes.textContent = `${s.files_extracted || 0} ไฟล์ใหม่ · ${fmtB(s.bytes_extracted || 0)}`;
@@ -724,6 +759,7 @@
     S.log = [];
     S.logDirty = false;
     S.cancelRequested = false;
+    document.title = BASE_TITLE;
     if (S.archive) inspect();
     else { S.inspect = null; S.inspectError = ''; scheduleRender(); }
   }

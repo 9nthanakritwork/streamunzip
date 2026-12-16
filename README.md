@@ -44,7 +44,9 @@ streamunzip ui --port 9000 --no-browser
 | ![setup](docs/screenshots/01-ready.png) | **Setup** — เลือก .zip / โฟลเดอร์ปลายทางผ่าน file browser ในตัว, เลือกโหมด Reverse/Keep, ตั้ง reserve, **งบพื้นที่ดิสก์** (แท่ง stacked: ข้อมูลอื่น · archive · พื้นที่ที่ต้องใช้เพิ่ม · reserve · ว่างหลังเสร็จ) และคำตัดสินว่าพอไหมต่อโหมด |
 | ![running](docs/screenshots/02-running.png) | **Mission control** — % ใหญ่, ความเร็ว/ETA, พื้นที่ว่างตอนนี้ + ต่ำสุดที่เคยเห็น (เปลี่ยนสีเตือนเมื่อใกล้ reserve), คืนพื้นที่แล้ว, live log จาก SSE |
 | ![cancelled](docs/screenshots/03-cancelled.png) | **หยุดกลางทาง** — หยุดที่ chunk ถัดไป, `.part` ถูกลบ, งานถูกเก็บไว้กด “ทำงานต่อ” ได้ทันที |
+| ![done](docs/screenshots/04-done.png) | **เสร็จแล้ว** — “แตกไฟล์เกมเสร็จแล้ว” พร้อมปุ่มเปิดโฟลเดอร์ให้เข้าไปรันเกม `.exe` เอง |
 
+- **สถานะงานเป็นภาษาคน**: หัวข้อใหญ่บอกตลอดว่ากำลังทำอะไร — “กำลังแตกไฟล์เกม” (พร้อมบรรทัด “กำลังเขียนไฟล์เกมที่ 12 จาก 148 ลงดิสก์”), “กำลังตรวจสอบและปิดงาน”, “แตกไฟล์เกมเสร็จแล้ว”, “หยุดไว้กลางทาง”; ชื่อไฟล์ปัจจุบัน + ขนาดโชว์ใต้หลอด และ % ถูกใส่ในชื่อแท็บ/ทาสก์บาร์ด้วย (มองเห็นตอนสลับหน้าต่าง)
 - **Disk guard แบบเรียลไทม์**: กราฟพื้นที่ว่างเทียบเส้น reserve และแจ้ง “ขาดอีก X” ก่อนเริ่ม
 - **Resume อัตโนมัติ**: ถ้าเลือก archive ที่มี state ค้างอยู่ หน้าจอจะขึ้นแบนเนอร์ “ทำเสร็จแล้ว N ไฟล์” และเปิดสวิตช์ resume ให้
 - **โหมดที่ใช้ไม่ได้ถูกอธิบายเป็นภาษาไทย** (เช่น archive กับปลายทางคนละ filesystem, layout ไม่ปลอดภัย, การบีบอัดไม่รองรับ) และสลับโหมดที่ใช้ได้ให้อัตโนมัติ
@@ -104,7 +106,7 @@ streamunzip inspect game.zip -o ~/Games/MyGame
 streamunzip extract game.zip -o ~/Games/MyGame
 ```
 
-รันเทสต์ (36 tests, unittest ล้วน — รวม HTTP/SSE ของ web UI):
+รันเทสต์ (37 tests, unittest ล้วน — รวม HTTP/SSE ของ web UI):
 
 ```bash
 PYTHONPATH=src python3 -m unittest discover -s tests -v

@@ -126,6 +126,28 @@ class StaticAssetTests(WebBase):
         self.assertNotIn("unsafe-eval", csp)
         self.assertEqual(headers.get("X-Frame-Options"), "DENY")
 
+    def test_run_phase_headline_is_wired_in_assets(self):
+        """The run view must say plainly what is happening (extract-game wording)."""
+        code, _, html = self.get("/")
+        self.assertEqual(code, 200)
+        for marker in (b'id="run-phase"', b'id="run-phase-text"', b'id="run-phase-sub"'):
+            self.assertIn(marker, html)
+        code, _, js = self.get("/app.js")
+        self.assertEqual(code, 200)
+        for text in (
+            "กำลังเตรียมแตกไฟล์เกม",
+            "กำลังแตกไฟล์เกม",
+            "กำลังเขียนไฟล์เกมที่",
+            "กำลังตรวจสอบและปิดงาน",
+            "แตกไฟล์เกมเสร็จแล้ว",
+            "หยุดไว้กลางทาง",
+        ):
+            self.assertIn(text.encode("utf-8"), js, text)
+        self.assertIn(b"document.title", js)
+        code, _, css = self.get("/style.css")
+        self.assertEqual(code, 200)
+        self.assertIn(b"phase-text", css)
+
     def test_state_endpoint(self):
         code, _, raw = self.get("/api/state")
         self.assertEqual(code, 200)
