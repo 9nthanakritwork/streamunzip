@@ -273,6 +273,15 @@ reverse: extra = max_i( archive_on_disk_before_i + Σ extracted_before_i + U_i )
 - **ถังขยะ (Trash)** — ถ้าลาก archive ลงถังขยะบนโวลุ่มเดียวกัน ไฟล์ยังกินพื้นที่จนกว่าจะล้างถัง ขณะที่ `streamunzip` ใช้ `unlink`/`truncate` จึงคืนทันที
 - **FAT32 / exFAT** — FAT32 มีเพดานไฟล์ 4 GiB (แตกไฟล์ใหญ่กว่านั้นพังไม่ว่าเครื่องมือไหน — ต้องฟอร์แมต exFAT/APFS/NTFS), exFAT คืน cluster ทันทีแต่ไม่มี CoW
 - **ext4 / XFS / NTFS** — `truncate` คืน block ทันที; ไม่มี preallocate ที่ต้องยุ่ง
+
+### Windows (.exe)
+
+- พื้นที่ว่างอ่านผ่าน `GetDiskFreeSpaceExW` (Windows ไม่มี `os.statvfs`) — ค่า `available` คือโควตาที่ผู้ใช้ทั่วไปใช้ได้จริง
+- `reverse` ใช้ `os.truncate` ตัดไฟล์ที่ยังเปิดอ่านอยู่ได้ (CRT เปิดแบบ share read/write) แต่ **การลบ archive ต้องปิด handle อ่านก่อน** — โค้ดปิดให้แล้วก่อน `unlink` (เดิมจะได้ `WinError 32 Sharing violation`)
+- ReFS/NTFS/APFS/exFAT บน Windows คืน cluster เมื่อ truncate/unlink; ถ้าโฟลเดอร์ปลายทางถูก OneDrive/Defender สแกนค้าง พื้นที่อาจคืนช้าเล็กน้อย
+- **long path (> 260 ตัวอักษร)**: ยังไม่เปิด `\\?\` prefix — วาง archive/ปลายทางให้พาธสั้น หรือรอ Roadmap
+- คอนโซลรุ่นเก่า (code page cp437/cp1252) พิมพ์อักษรไทยไม่ได้: CLI จะแสดง `?` แทนขีด `—` บางตัว และหน้า UI ใช้เบราว์เซอร์จึงไม่มีปัญหา
+- ทดสอบแล้วใต้ Wine 10 (จำลอง Windows x64): `--version`, `inspect`, `extract` (reverse + ลบ archive), `ui` server + `/api/inspect` + `/api/start` + ตรวจไฟล์ที่แตกครบ
 - **SSD TRIM** — พื้นที่เชิง logical คืนทันที แต่ physical NAND จะถูกเคลียร์เมื่อ OS ส่ง TRIM (ไม่เกี่ยวกับพื้นที่ว่างที่ OS รายงาน)
 - **ไฟล์ที่ยังเปิดอยู่** — การลบ/truncate ไฟล์ที่ process อื่นเปิดค้างอยู่จะคืนได้ไม่เต็มที่ (macOS: ınode ยังถูกถือจนปิด handle) — ปิดโปรแกรมที่อ่าน archive อยู่ก่อน
 - **statvfs อาจตามหลัง** — เราชดเชยด้วย lag compensation ใน DiskGuard แล้ว แต่การตัดสินว่าพอ/ไม่พอขึ้นกับ kernel/filesystem driver จริง ๆ จึงควรเผื่อ `--reserve` ไว้บ้าง
@@ -372,6 +381,7 @@ state snapshot (fsync) ──► loop:
 - zip-slip (`../`, absolute, drive letter, `\`), ชื่อซ้ำ, archive ถูกตัด, CRC ผิด (archive ไม่ถูก truncate)
 - ปฏิเสธ resume ถ้าไฟล์ปลายทางของ entry ที่คืนพื้นที่แล้วหายไป
 - `inspect` / `plan` / `--dry-run` ไม่เขียนไฟล์, CLI ผ่าน subprocess
+- Web UI: เสิร์ฟ static asset พร้อม CSP, ตรวจ `Host`/`X-StreamUnzip` header (กัน DNS rebinding/CSRF), `/api/fs` file browser, `/api/inspect` plans + verdicts, run จริงผ่าน HTTP + อ่าน SSE จนจบ, replay event ซ้ำได้, job ไม่พบ = 404, cancel ก่อนเริ่มไม่แตะ archive, cancel กลาง entry แล้ว `.part` ถูกลบ + resume ได้
 
 ## Roadmap
 
@@ -382,7 +392,9 @@ state snapshot (fsync) ──► loop:
 - [ ] ตัวเลือก `--exclude/--include` และ `--only` บางโฟลเดอร์
 - [ ] รายงานสรุปเป็น JSON (`--json`) สำหรับ scripting
 - [ ] Windows long-path tests
-- [x] Web UI (`streamunzip ui`) + one-file `.exe` / binary build (PyInstaller + GitHub Actions)
+- [x] Web UI (`streamunzip ui`) + one-file `.exe` / binary build (PyInstaller; `packaging/build.py`)
+- [x] Windows support: `GetDiskFreeSpaceExW`, ปิด handle ก่อนลบ archive, console encoding fallback (ทดสอบใต้ Wine 10)
+- [ ] GitHub Actions build artifacts — workflow พร้อมที่ `.github/workflows/build-exe.yml` แต่ต้อง push ด้วย token ที่มี `workflow` scope
 
 ## License
 

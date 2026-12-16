@@ -46,7 +46,7 @@ from .core import (
     extract_archive,
     inspect_archive,
 )
-from .diskguard import DEFAULT_RESERVE, DiskLowError, anchor_path, free_bytes
+from .diskguard import DEFAULT_RESERVE, DiskLowError, anchor_path, free_bytes, volume_space
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 TERMINAL = ("done", "failed", "cancelled")
@@ -471,9 +471,7 @@ def _inspect(body: dict) -> dict:
     vol_anchor = anchor_path(dest) if dest else str(Path(archive).parent)
     volume = None
     try:
-        st = os.statvfs(vol_anchor)
-        total = int(st.f_blocks) * int(st.f_frsize)
-        avail = int(st.f_bavail) * int(st.f_frsize)
+        total, avail = volume_space(vol_anchor)
         volume = {"total": total, "free": avail, "used": max(0, total - avail)}
     except (OSError, AttributeError):
         volume = None
@@ -839,9 +837,18 @@ def run_ui(port: int = 8765, open_browser: bool = True, host: str = "127.0.0.1")
         print(f"error: cannot listen on {host}:{port}: {exc}", file=sys.stderr)
         return 1
     url = f"http://{host}:{server.server_address[1]}/"
-    print(f"streamunzip UI  ·  {url}")
-    print("เปิดหน้านี้ค้างไว้ได้เลย — ปิดแท็บหรือกด Ctrl+C เพื่อออก")
-    sys.stdout.flush()
+    banner = f"streamunzip UI  ·  {url}"
+    try:
+        print(banner)
+        print("เปิดหน้านี้ค้างไว้ได้เลย — ปิดแท็บหรือกด Ctrl+C เพื่อออก")
+    except UnicodeEncodeError:
+        # legacy Windows code pages (cp437/cp1252) cannot print Thai: stay ASCII
+        print(banner)
+        print("Keep this page open in your browser. Press Ctrl+C here to quit.")
+    try:
+        sys.stdout.flush()
+    except (OSError, ValueError):
+        pass
     if open_browser:
         threading.Timer(0.3, lambda: webbrowser.open(url)).start()
     try:

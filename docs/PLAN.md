@@ -14,6 +14,16 @@
 - [x] `inspect` + `extract --dry-run` + progress + exit codes
 - [x] เทสต์ 18 รายการ (unittest, stdlib ล้วน)
 
+## เฟส 0.5 — v0.2.0 (UI + exe)
+- [x] `streamunzip ui`: HTTP server (stdlib) + job manager + SSE + file browser + CSP/Host guard
+- [x] หน้าเว็บ obsidian-glass (index.html/style.css/app.js, ไม่มี build step, ไม่มี dependency)
+- [x] `core.extract_archive(on_event=..., cancel=...)` + `ExtractionCancelled` + `Summary.reclaimed`
+- [x] inspect จาก state snapshot ได้ระหว่าง reverse ถูกตัด archive ไปแล้ว
+- [x] `packaging/build.py` (PyInstaller one-file; `--noupx` จำเป็นตอน build ใต้ Wine), `--exe` Windows ทดสอบใต้ Wine 10
+- [x] Windows: `GetDiskFreeSpaceExW`, ปิด handle ก่อน `unlink`
+- [x] เทสต์รวม 36 รายการ (18 engine + 18 web API/SSE)
+- [ ] push `.github/workflows/build-exe.yml` (ต้องมี `workflow` scope) เพื่อให้ CI แนบ artifact
+
 ## เฟส 1 — ความทนทาน
 - [ ] ทดสอบ Zip64 จริง (> 4 GiB ต่อไฟล์/offset) และ archive ที่มี comment ท้ายไฟล์
 - [ ] restore mtime + permission bits

@@ -34,10 +34,35 @@ class DiskLowError(RuntimeError):
         self.reserve = reserve
 
 
+def volume_space(path) -> tuple:
+    """Return ``(total_bytes, free_bytes)`` for the volume behind ``path``.
+
+    ``os.statvfs`` only exists on POSIX; on Windows the same numbers come from
+    ``GetDiskFreeSpaceExW`` (available = what a non-privileged user may use,
+    i.e. what ``os.statvfs().f_bavail`` reports on Unix).
+    """
+    if os.name == "nt":  # pragma: no cover - exercised on Windows / Wine only
+        import ctypes
+
+        avail = ctypes.c_ulonglong(0)
+        total = ctypes.c_ulonglong(0)
+        free_total = ctypes.c_ulonglong(0)
+        ok = ctypes.windll.kernel32.GetDiskFreeSpaceExW(
+            ctypes.c_wchar_p(os.path.abspath(os.fspath(path))),
+            ctypes.byref(avail),
+            ctypes.byref(total),
+            ctypes.byref(free_total),
+        )
+        if not ok:
+            raise ctypes.WinError()
+        return int(total.value), int(avail.value)
+    st = os.statvfs(path)
+    return int(st.f_blocks) * int(st.f_frsize), int(st.f_bavail) * int(st.f_frsize)
+
+
 def free_bytes(path) -> int:
     """Free bytes available to this (non-root) user on the volume behind path."""
-    st = os.statvfs(path)
-    return int(st.f_bavail) * int(st.f_frsize)
+    return volume_space(path)[1]
 
 
 def anchor_path(path) -> str:

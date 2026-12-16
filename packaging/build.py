@@ -33,7 +33,7 @@ def main() -> int:
     entry = ROOT / "packaging" / "entry.py"
     cmd = [
         sys.executable, "-m", "PyInstaller",
-        "--noconfirm", "--onefile", "--console",
+        "--noconfirm", "--onefile", "--console", "--noupx",
         "--name", args.name,
         "--distpath", args.dist,
         "--workpath", args.work,

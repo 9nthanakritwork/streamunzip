@@ -716,6 +716,10 @@ def extract_archive(
 
         # all entries verified: the archive (or its leftover prefix) is expendable
         if job.mode == "reverse" or delete_source:
+            if src is not None:
+                # Windows refuses to delete a file that is still open for reading
+                src.close()
+                src = None
             try:
                 os.unlink(job.archive)
                 archive_removed = True
